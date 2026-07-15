@@ -221,13 +221,20 @@ func (c *Conn) LoadTypes(ctx context.Context, typeNames []string) ([]*pgtype.Typ
 		}
 
 		// the type_ is impossible to be null
-		m.RegisterType(type_)
+		_, registered := m.TypeForOID(type_.OID)
+		if !registered {
+			m.RegisterType(type_)
+		}
 		if ti.NspName != "" {
 			nspType := &pgtype.Type{Name: ti.NspName + "." + type_.Name, OID: type_.OID, Codec: type_.Codec}
-			m.RegisterType(nspType)
-			result = append(result, nspType)
+			if _, found := m.TypeForOID(nspType.OID); !found {
+				m.RegisterType(nspType)
+				result = append(result, nspType)
+			}
 		}
-		result = append(result, type_)
+		if !registered {
+			result = append(result, type_)
+		}
 		return nil
 	})
 
